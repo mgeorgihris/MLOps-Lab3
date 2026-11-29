@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Processing API</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 0 20px;
+      line-height: 1.5;
+    }
+    code {
+      background: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Image Processing API</h1>
+  <p>
+    This API is part of the MLOps Lab 1 project. For now it chooses a random class
+    for an image and it can preprocess images (resize and grayscale).
+  </p>
+
+  <h2>Endpoints</h2>
+  <ul>
+    <li><code>GET /health</code>: checks that the service is running.</li>
+    <li><code>POST /predict</code>: predicts the class of an uploaded image.</li>
+    <li><code>POST /resize</code>: resizes an uploaded image to a given width and height.</li>
+    <li><code>POST /grayscale</code>: converts an uploaded image to grayscale.</li>
+  </ul>
+
+  <p>Possible classes: {{ class_names | join(", ") }}.</p>
+
+  <p><a href="/docs">Try the endpoints in the interactive documentation (/docs)</a></p>
+</body>
+</html>
