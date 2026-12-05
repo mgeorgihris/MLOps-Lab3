@@ -222,3 +222,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .DS_Store
+
+# Lab 3: data and experiment tracking created locally by the training scripts
+# (the model/ folder with the exported model IS committed)
+data/
+mlflow.db
+mlruns/
+plots/
+results/

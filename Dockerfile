@@ -39,6 +39,11 @@ COPY --from=builder /app/.venv /app/.venv
 COPY api ./api
 COPY mylib ./mylib
 COPY templates ./templates
+# Serialized model (ONNX), class labels and metadata created by training/select_model.py
+COPY model ./model
+
+# Fail the build if the model files are missing (the API cannot start without them)
+RUN test -s model/model.onnx && test -s model/class_labels.json
 
 USER appuser
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Image Processing API</title>
+  <title>Pet Classifier API</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -20,21 +20,22 @@
   </style>
 </head>
 <body>
-  <h1>Image Processing API</h1>
+  <h1>Pet Classifier API</h1>
   <p>
-    This API is part of the MLOps Lab 1 project. For now it chooses a random class
-    for an image and it can preprocess images (resize and grayscale).
+    This API is part of the MLOps Lab 3 project. It predicts the breed of a cat or a dog
+    with a pretrained deep learning model fine-tuned on the Oxford-IIIT Pet dataset (served
+    as an ONNX file), and it can preprocess images (resize and grayscale).
   </p>
 
   <h2>Endpoints</h2>
   <ul>
-    <li><code>GET /health</code>: checks that the service is running.</li>
+    <li><code>GET /health</code>: checks that the service is running and shows the version of the model.</li>
     <li><code>POST /predict</code>: predicts the class of an uploaded image.</li>
     <li><code>POST /resize</code>: resizes an uploaded image to a given width and height.</li>
     <li><code>POST /grayscale</code>: converts an uploaded image to grayscale.</li>
   </ul>
 
-  <p>Possible classes: {{ class_names | join(", ") }}.</p>
+  <p>Possible classes ({{ class_names | length }}): {{ class_names | join(", ") }}.</p>
 
   <p><a href="/docs">Try the endpoints in the interactive documentation (/docs)</a></p>
 </body>

@@ -5,7 +5,8 @@ from pathlib import Path
 import click
 from PIL import Image
 
-from mylib.image_processing import predict_class, resize_image, to_grayscale
+from mylib.classifier import ImageClassifier
+from mylib.image_processing import resize_image, to_grayscale
 
 
 def load_image(path: str) -> Image.Image:
@@ -45,9 +46,11 @@ def cli():
 @cli.command()
 @click.argument("image_path", type=click.Path(exists=True, dir_okay=False))
 def predict(image_path):
-    """Predict the class of the image IMAGE_PATH (random in this lab)."""
+    """Predict the class (pet breed) of the image IMAGE_PATH with the ONNX model."""
     image = load_image(image_path)
-    click.echo(f"Predicted class: {predict_class(image)}")
+    # One command = one process: the model is loaded once and used once
+    classifier = ImageClassifier()
+    click.echo(f"Predicted class: {classifier.predict(image)}")
 
 
 @cli.command()

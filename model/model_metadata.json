@@ -1,0 +1,37 @@
+{
+  "registered_model": "pet-classifier",
+  "version": "2",
+  "alias": "champion",
+  "run_id": "7530d128715a4e55bff4084b1ea143be",
+  "params": {
+    "dataset": "Oxford-IIIT Pet",
+    "num_classes": "37",
+    "train_size": "2944",
+    "val_size": "736",
+    "test_size": "3669",
+    "val_fraction": "0.2",
+    "split_seed": "42",
+    "pretrained_weights": "IMAGENET1K_V1",
+    "frozen_feature_extractor": "True",
+    "image_size": "224",
+    "optimizer": "Adam",
+    "loss": "CrossEntropyLoss",
+    "device": "cpu",
+    "torch_version": "2.15.0",
+    "model_name": "efficientnet_b0",
+    "batch_size": "32",
+    "learning_rate": "0.001096821720752952",
+    "epochs": "4",
+    "seed": "42"
+  },
+  "metrics": {
+    "test_accuracy": 0.9176887435268466,
+    "training_time_s": 1241.3497250080109,
+    "train_loss": 0.18488624497600223,
+    "train_accuracy": 0.9670516304347826,
+    "val_loss": 0.25519831964503165,
+    "val_accuracy": 0.938858695652174,
+    "onnx_latency_ms": 5.088229159991897,
+    "onnx_size_mb": 17.015417
+  }
+}

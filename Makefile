@@ -6,7 +6,7 @@ PATH := $(HOME)/.local/bin:$(PATH)
 # Local port of the API (can be overridden: make run-api PORT=9000)
 PORT ?= 8000
 # Source folders checked by black and pylint
-SRC := mylib api cli gui
+SRC := mylib api cli gui training
 
 # Specify targets that are orders, not files, so that it executes them if someone creates a file/folder with the same name
 .PHONY: install format format-check lint test run-api refactor all
@@ -27,8 +27,8 @@ format-check:
 	uv run black --check --diff $(SRC) tests
 
 lint:
-	uv run pylint --recursive=y --disable=R,C $(SRC)
-
+	uv run pylint --rcfile=.pylintrc --recursive=y $(SRC)
+	
 test:
 	uv run python -m pytest tests -vv --cov=mylib --cov=api --cov=cli \
 		--cov-report=term-missing --cov-fail-under=90
@@ -41,7 +41,7 @@ refactor: format lint
 
 all: install format-check lint test
 
-# Extra commands of Lab 2
+# Extra commands of Lab 3
 .PHONY: run-gui docker-build docker-run
 
 # Runs the Gradio GUI locally against the local API (start it first with make run-api)
@@ -50,7 +50,7 @@ run-gui:
 
 # --platform linux/amd64: the architecture of Render (needed on Apple Silicon)
 docker-build:
-	docker build --platform linux/amd64 -t mlops-lab2 .
+	docker build --platform linux/amd64 -t mlops-lab3 .
 
 docker-run:
-	docker run --rm -p $(PORT):8000 mlops-lab2
+	docker run --rm -p $(PORT):8000 mlops-lab3

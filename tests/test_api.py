@@ -2,18 +2,24 @@
 
 import io
 
+import onnxruntime as ort
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from api.api import app
-from mylib.image_processing import CLASS_NAMES
+from mylib import classifier as classifier_module
 
 
 @pytest.fixture
 def client():
-    """Client used to send requests to the API without starting a server."""
-    return TestClient(app)
+    """Client used to send requests to the API without starting a server.
+
+    It is used as a context manager so that the lifespan of the application runs
+    (the model is loaded when the "service" starts) and app.state.classifier exists.
+    """
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 def make_image_bytes(mode="RGB", size=(100, 50), image_format="JPEG"):
@@ -42,15 +48,20 @@ def text_files():
 def test_home(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "Image Processing API" in response.text
+    assert "Pet Classifier API" in response.text
     # The class names are sent to the template and shown in the page
-    assert ", ".join(CLASS_NAMES) in response.text
+    class_names = client.app.state.classifier.class_names
+    assert ", ".join(class_names) in response.text
 
 
-def test_health(client):
+def test_health_shows_the_model_in_production(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    data = response.json()
+    assert data["status"] == "ok"
+    assert data["model"] == client.app.state.classifier.metadata
+    assert data["model"]["registered_model"] == "pet-classifier"
+    assert data["device"] == "CPUExecutionProvider"
 
 
 # ---------- predict ----------
@@ -61,7 +72,34 @@ def test_predict(client):
     assert response.status_code == 200
     data = response.json()
     assert data["filename"] == "test.jpg"
-    assert data["predicted_class"] in CLASS_NAMES
+    assert data["predicted_class"] in client.app.state.classifier.class_names
+
+
+def test_predict_uses_the_classifier_created_at_start_up(client, monkeypatch):
+    class StubClassifier:  # pylint: disable=too-few-public-methods
+        def predict(self, image):
+            assert isinstance(image, Image.Image)
+            return "Stub breed"
+
+    monkeypatch.setattr(client.app.state, "classifier", StubClassifier())
+    response = client.post("/predict", files=image_files())
+    assert response.json()["predicted_class"] == "Stub breed"
+
+
+def test_the_model_is_loaded_only_once(monkeypatch):
+    created_sessions = []
+    real_session = ort.InferenceSession
+
+    def counting_session(*args, **kwargs):
+        created_sessions.append(args)
+        return real_session(*args, **kwargs)
+
+    monkeypatch.setattr(classifier_module.ort, "InferenceSession", counting_session)
+    with TestClient(app) as test_client:  # the lifespan creates the session
+        for _ in range(3):
+            response = test_client.post("/predict", files=image_files())
+            assert response.status_code == 200
+    assert len(created_sessions) == 1
 
 
 def test_predict_file_is_not_an_image(client):
