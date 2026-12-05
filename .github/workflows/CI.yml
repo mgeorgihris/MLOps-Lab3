@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE_NAME: mlops-lab2
+  IMAGE_NAME: mlops-lab3
 
 jobs:
   # 1. Continuous integration: format, lint and tests (also for pull requests)

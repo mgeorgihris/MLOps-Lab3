@@ -1,6 +1,7 @@
-"""REST API (FastAPI) for the image processing functions."""
+"""REST API (FastAPI) to classify images and preprocess them."""
 
 import io
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
@@ -8,22 +9,28 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from PIL import Image
+from starlette.concurrency import run_in_threadpool
 
-from mylib.image_processing import (
-    CLASS_NAMES,
-    predict_class,
-    resize_image,
-    to_grayscale,
-)
+from mylib.classifier import ImageClassifier
+from mylib.image_processing import resize_image, to_grayscale
 
 # The templates folder is in the root of the repository
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Load the model ONCE, when the service starts (not in every request)."""
+    application.state.classifier = ImageClassifier()
+    yield
+
+
 app = FastAPI(
-    title="Image Processing API",
-    description="Predict the class of an image and preprocess it (MLOps Lab 1).",
-    version="0.1.0",
+    title="Pet Classifier API",
+    description="Classify the breed of a pet and preprocess images (MLOps Lab 3).",
+    version="0.3.0",
+    lifespan=lifespan,
 )
 
 
@@ -51,22 +58,32 @@ def image_response(image: Image.Image) -> Response:
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     """Home page of the API."""
+    classifier = request.app.state.classifier
     return templates.TemplateResponse(
-        request, "home.html", {"class_names": CLASS_NAMES}
+        request, "home.html", {"class_names": classifier.class_names}
     )
 
 
 @app.get("/health")
-def health():
-    """Tell if the service is up (it does not use the logic of the application)."""
-    return {"status": "ok"}
+def health(request: Request):
+    """Tell if the service is up and which version of the model is in production."""
+    classifier = request.app.state.classifier
+    return {
+        "status": "ok",
+        "model": classifier.metadata,
+        "device": classifier.providers[0],
+    }
 
 
 @app.post("/predict")
-def predict(file: UploadFile = File(...)):
-    """Predict the class of the uploaded image (random in this lab)."""
-    image = read_image(file)
-    return {"filename": file.filename, "predicted_class": predict_class(image)}
+async def predict(request: Request, file: UploadFile = File(...)):
+    """Predict the class (breed) of the uploaded image with the ONNX model."""
+    image = await run_in_threadpool(read_image, file)
+    # The classifier was created at start-up: here it is only reused
+    classifier = request.app.state.classifier
+    # Inference is CPU work: it runs in a thread so the server keeps answering
+    predicted_class = await run_in_threadpool(classifier.predict, image)
+    return {"filename": file.filename, "predicted_class": predicted_class}
 
 
 @app.post("/resize")

@@ -31,3 +31,11 @@ cli/
 src/
 LICENSE
 Makefile
+
+# Lab 3: training data and experiment tracking (the model/ folder is NOT ignored)
+.env.*
+data/
+mlflow.db
+mlruns/
+plots/
+results/

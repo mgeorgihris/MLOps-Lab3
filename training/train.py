@@ -94,7 +94,6 @@ def evaluate(model, loader, device):
     return run_epoch(model, loader, device, nn.CrossEntropyLoss())
 
 
-
 def train_model(config, data: Data, trial=None, device=None, num_workers=0):
     """Train a model with the given configuration (transfer learning).
 
@@ -155,7 +154,6 @@ def build_run_name(config) -> str:
         f"{config['model_name']}-bs{config['batch_size']}-lr{config['learning_rate']:.2g}"
         f"-ep{config['epochs']}-seed{config['seed']}-{datetime.now():%H%M%S}"
     )
-
 
 
 def log_run_details(config, data: Data, device) -> None:

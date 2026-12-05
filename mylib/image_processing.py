@@ -1,16 +1,6 @@
-import random
+"""Image preprocessing functions (the prediction is in mylib/classifier.py)."""
 
 from PIL import Image
-
-# Possible classes. In this lab the prediction is random (no model yet)
-CLASS_NAMES = ["cat", "dog", "bird", "car", "flower"]
-
-
-def predict_class(image: Image.Image) -> str:
-    """Return a random class name for the given image."""
-    if not isinstance(image, Image.Image):
-        raise TypeError("image must be a PIL Image")
-    return random.choice(CLASS_NAMES)
 
 
 def resize_image(image: Image.Image, width: int, height: int) -> Image.Image:

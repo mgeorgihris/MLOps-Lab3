@@ -51,10 +51,11 @@ demo = gr.Interface(
     fn=predict,
     inputs=gr.Image(type="filepath", label="Image"),
     outputs=gr.Textbox(label="Predicted class"),
-    title="Image classifier created with FastAPI and Gradio",
+    title="Pet breed classifier created with FastAPI and Gradio",
     description=(
-        "Upload an image to get its predicted class. For now the class is random. "
-        "The first request may take a while if the API is starting."
+        "Upload a photo of a cat or a dog to get its predicted breed (37 breeds of the "
+        "Oxford-IIIT Pet dataset). The first request may take a while if the API is "
+        "starting."
     ),
 )
 

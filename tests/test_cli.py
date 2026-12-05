@@ -1,11 +1,13 @@
 """Tests of the Command Line Interface (cli/cli.py)."""
 
+import json
+
 import pytest
 from click.testing import CliRunner
 from PIL import Image
 
 from cli.cli import cli
-from mylib.image_processing import CLASS_NAMES
+from mylib.classifier import LABELS_PATH
 
 
 @pytest.fixture
@@ -37,7 +39,9 @@ def test_predict(runner, image_path):
     result = runner.invoke(cli, ["predict", str(image_path)])
     assert result.exit_code == 0
     assert "Predicted class:" in result.output
-    assert any(name in result.output for name in CLASS_NAMES)
+    with open(LABELS_PATH, encoding="utf-8") as labels_file:
+        class_names = json.load(labels_file)["classes"]
+    assert any(name in result.output for name in class_names)
 
 
 def test_predict_file_is_not_an_image(runner, text_path):
