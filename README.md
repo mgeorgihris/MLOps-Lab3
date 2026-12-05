@@ -28,8 +28,8 @@ Previous labs: [Lab 1](https://github.com/mgeorgihris/MLOps-Lab1) and
 
 | Service       | URL                                                         |
 | ------------- | ----------------------------------------------------------- |
-| GUI (Gradio)  | TODO                                                        |
-| API (FastAPI) | TODO (docs in `/docs`)                                      |
+| GUI (Gradio)  | <https://mlops-lab3-gui.onrender.com>                                                       |
+| API (FastAPI) | <https://mlops-lab3-api.onrender.com> (docs in `/docs`)                                      |
 | Docker image  | <https://hub.docker.com/r/mgeorgihris/mlops-lab3>           |
 | DagsHub repo  | <https://dagshub.com/mgeorgihris/MLOps-Lab3>                |
 
