@@ -1,90 +1,137 @@
-# MLOps-Lab2
+# MLOps-Lab3
 
-[![CI/CD](https://github.com/mgeorgihris/MLOps-Lab2/actions/workflows/CI.yml/badge.svg)](https://github.com/mgeorgihris/MLOps-Lab2/actions/workflows/CI.yml)
+[![CI/CD](https://github.com/mgeorgihris/MLOps-Lab3/actions/workflows/CI.yml/badge.svg)](https://github.com/mgeorgihris/MLOps-Lab3/actions/workflows/CI.yml)
 
 ## About the project
 
-This is the second lab of an incremental MLOps project that will end up being a
-tool to classify images with a deep learning model. In this stage the "random
-model" of Lab 1 is deployed into production:
+This is the third lab of an incremental MLOps project: a tool that classifies images
+with a deep learning model. In this stage the "random model" of Labs 1 and 2 is
+replaced by a real classifier that predicts the breed of a cat or a dog (37 classes of
+the Oxford-IIIT Pet dataset):
 
-- The logic, the Command Line Interface (CLI) and the REST API (FastAPI) of Lab 1.
-- A multi-stage **Dockerfile** that containerizes the API.
-- A **Gradio GUI** (frontend) that calls the API (backend) through HTTP.
-- A **CI/CD pipeline** with GitHub Actions that tests the code, builds and
-  publishes the Docker image, and deploys the API and the GUI to Render.
+- **Transfer learning** with small torchvision models (MobileNetV2, MobileNetV3 small,
+  ResNet18, EfficientNet-B0) with a frozen backbone, tracked and registered with
+  **MLflow** (remote server in DagsHub).
+- **Hyperparameter search with Optuna** (TPE sampler + median pruner), tracked with
+  nested MLflow runs.
+- **Model selection and serialization**: the best registered version is selected,
+  evaluated once on the test set and exported to **ONNX**.
+- **Inference with ONNX Runtime** in the REST API (FastAPI) and in the CLI. The model
+  is loaded only once, when the service starts.
+- The Gradio GUI, the Docker image and the CI/CD pipeline (GitHub Actions + Render)
+  of Lab 2.
 
-The application can predict a (random) class for an image (`cat`, `dog`, `bird`,
-`car`, `flower`), resize an image and convert it to grayscale.
+Previous labs: [Lab 1](https://github.com/mgeorgihris/MLOps-Lab1) and
+[Lab 2](https://github.com/mgeorgihris/MLOps-Lab2).
 
 ## Live deployment
 
-| Service                | URL                                                           |
-| ---------------------- | ------------------------------------------------------------- |
-| GUI (Gradio)           | <https://mlops-lab2-gui.onrender.com>                         |
-| API (FastAPI)          | <https://mlops-lab2-25tg.onrender.com> (docs in `/docs`)      |
-| Docker image           | <https://hub.docker.com/r/mgeorgihris/mlops-lab2>             |
+| Service       | URL                                                         |
+| ------------- | ----------------------------------------------------------- |
+| GUI (Gradio)  | TODO                                                        |
+| API (FastAPI) | TODO (docs in `/docs`)                                      |
+| Docker image  | <https://hub.docker.com/r/mgeorgihris/mlops-lab3>           |
+| DagsHub repo  | <https://dagshub.com/mgeorgihris/MLOps-Lab3>                |
 
-Both services run on the Free plan of Render, which puts them to sleep after
-15 minutes without traffic, so the first request can take about a minute.
+Both services run on the Free plan of Render, which puts them to sleep after 15 minutes
+without traffic, so the first request can take about a minute.
+
+## Model in production
+
+Registered model `pet-classifier`, **version 2** (alias `champion`): EfficientNet-B0
+with a frozen backbone, batch size 32, learning rate 0.0011, 4 epochs. Validation
+accuracy 0.9389 and test accuracy 0.9177 (see `model/model_metadata.json`). The ONNX
+file is 17.0 MB and takes about 5 ms per image on a laptop CPU.
 
 ## Project structure
 
 ```
 .
 ├── .github/workflows/CI.yml    # CI/CD pipeline (GitHub Actions)
-├── api/
-│   ├── __init__.py
-│   └── api.py                  # REST API (FastAPI)
-├── cli/
-│   ├── __init__.py
-│   └── cli.py                  # Command Line Interface (click)
-├── gui/
-│   ├── __init__.py
-│   ├── app.py                  # Gradio GUI (calls the API)
-│   └── requirements.txt        # Dependencies of the GUI service only
+├── api/api.py                  # REST API (FastAPI); the model is loaded in its lifespan
+├── cli/cli.py                  # Command Line Interface (click)
+├── gui/                        # Gradio GUI (calls the API) + its own requirements.txt
 ├── mylib/
-│   ├── __init__.py
-│   └── image_processing.py     # Logic: predict, resize and grayscale
-├── templates/
-│   └── home.html               # Home page of the API
-├── tests/
-│   ├── test_logic.py           # Tests of the logic
-│   ├── test_cli.py             # Tests of the CLI
-│   ├── test_api.py             # Tests of the API
-│   └── test_gui.py             # Tests of the GUI (the API is mocked)
+│   ├── classifier.py           # ONNX Runtime classifier (preprocessing + prediction)
+│   └── image_processing.py     # resize and grayscale
+├── model/                      # EXPORTED MODEL (committed, copied into the Docker image)
+│   ├── model.onnx              #   serialized model (normalization layer included)
+│   ├── class_labels.json       #   class labels
+│   └── model_metadata.json     #   registered model, version, run_id and metrics
+├── training/                   # only used to train (not in the Docker image)
+│   ├── common.py               #   names, constants and MLflow set-up
+│   ├── data.py                 #   Oxford-IIIT Pet: train / validation / test
+│   ├── model.py                #   normalization layer + frozen backbone + new head
+│   ├── train.py                #   training function + MLflow logging + CLI
+│   ├── search.py               #   Optuna search with nested runs
+│   └── select_model.py         #   select the best version, test it and export to ONNX
+├── templates/home.html         # Home page of the API
+├── tests/                      # tests of the logic, classifier, CLI, API and GUI
 ├── Dockerfile                  # Multi-stage build of the API image
-├── .dockerignore               # Files that are not sent to the Docker build
 ├── Makefile                    # Commands to install, format, lint, test and run
-├── pyproject.toml              # Dependencies of the project
-├── uv.lock                     # Exact version of every dependency
-└── .python-version             # Python version (3.13)
+├── .env.example                # Template of the (never committed) .env file
+├── .pylintrc                   # Pylint configuration (PyTorch is not installed in the CI)
+└── pyproject.toml / uv.lock    # Dependencies (the training ones are in the "train" group)
 ```
 
 ## Setup
 
-The project uses [uv](https://docs.astral.sh/uv/) to manage the virtual
-environment and the dependencies, with a fixed Python version (3.13).
+The project uses [uv](https://docs.astral.sh/uv/) with a fixed Python version (3.13).
 
 ```bash
-git clone https://github.com/mgeorgihris/MLOps-Lab2.git
-cd MLOps-Lab2
-make install      # installs uv (if needed) and the dependencies (uv sync --locked)
+git clone https://github.com/mgeorgihris/MLOps-Lab3.git
+cd MLOps-Lab3
+make install        # production + development dependencies (uv sync --locked)
 ```
 
+PyTorch, MLflow and Optuna are in the `train` dependency group, so they are **not**
+installed by `make install`, nor in the CI, nor in the Docker image (the API only needs
+`onnxruntime`). To train:
+
+```bash
+cp .env.example .env     # fill in the DagsHub values (never commit .env)
+uv sync --group train    # installs the training libraries
+```
+
+Note: `make install` runs `uv sync --locked`, which uninstalls the `train` group again.
+
 ## Usage
+
+### Training workflow
+
+The commands read the MLflow server from `.env`. Without `.env`, runs are stored
+locally (`mlflow.db` and `mlruns/`) for quick tests.
+
+```bash
+# 1. Train and register one model (each run is logged in MLflow)
+uv run --group train --env-file .env python -m training.train \
+    --model-name mobilenet_v2 --batch-size 32 --learning-rate 0.001 --epochs 5
+
+# 2. Search hyperparameters with Optuna (parent run + one child run per trial;
+#    the best configuration is trained again with more epochs and registered)
+uv run --group train --env-file .env python -m training.search \
+    --n-trials 6 --trial-epochs 2 --final-epochs 4
+
+# 3. Select the best registered version by validation accuracy, evaluate it once on
+#    the test set, export it to ONNX and write the files of model/
+uv run --group train --env-file .env python -m training.select_model
+
+# 4. Commit model/ (only when a new version is exported): the CI/CD deploys it
+git add model && git commit -m "Export model version N"
+```
+
+What is logged in every run: hyperparameters and reproducibility details (seeds, model,
+dataset, split sizes, device, library versions), the metrics by epoch (`train_loss`,
+`train_accuracy`, `val_loss`, `val_accuracy`), the loss curves (`loss_curves.png`), the
+class labels and the model (registered as `pet-classifier`). `select_model` adds
+`test_accuracy`, the size and the latency of the ONNX file to the run of the selected
+version, gives that version the `champion` alias and saves its metadata in `model/`.
 
 ### Command Line Interface
 
 ```bash
-# Predict the class of an image
 uv run python -m cli.cli predict photo.jpg
-
-# Resize an image to 224 x 224 pixels (saved as photo_resized.jpg, or use -o)
-uv run python -m cli.cli resize photo.jpg 224 224
 uv run python -m cli.cli resize photo.jpg 224 224 -o small.png
-
-# Convert an image to grayscale (saved as photo_gray.jpg, or use -o)
 uv run python -m cli.cli grayscale photo.jpg
 ```
 
@@ -94,22 +141,20 @@ uv run python -m cli.cli grayscale photo.jpg
 make run-api            # http://localhost:8000 (docs in /docs)
 ```
 
-| Method | Endpoint     | Input (form data)         | Output                        |
-| ------ | ------------ | ------------------------- | ----------------------------- |
-| GET    | `/`          | -                         | Home page (HTML)              |
-| GET    | `/health`    | -                         | `{"status": "ok"}`            |
-| POST   | `/predict`   | `file`                    | JSON with the predicted class |
-| POST   | `/resize`    | `file`, `width`, `height` | The resized image (PNG)       |
-| POST   | `/grayscale` | `file`                    | The grayscale image (PNG)     |
+| Method | Endpoint     | Input (form data)         | Output                                                  |
+| ------ | ------------ | ------------------------- | ------------------------------------------------------- |
+| GET    | `/`          | -                         | Home page (HTML)                                        |
+| GET    | `/health`    | -                         | status, version of the model in production and provider |
+| POST   | `/predict`   | `file`                    | JSON with the predicted class (breed)                   |
+| POST   | `/resize`    | `file`, `width`, `height` | The resized image (PNG)                                 |
+| POST   | `/grayscale` | `file`                    | The grayscale image (PNG)                               |
 
-A file that is not a valid image, or a width/height that is not positive, returns
-a `400`; missing or non-numeric fields return a `422`.
+The ONNX Runtime session is created **once**, in the `lifespan` of the application
+(`app.state.classifier`), and reused in every request. The inference runs in a thread
+(`run_in_threadpool`) so the server keeps answering other requests. The number of
+threads of ONNX Runtime is set with `ORT_NUM_THREADS` (2 by default).
 
 ### GUI
-
-The GUI does not import the logic of the project: it only calls the `/predict`
-endpoint of the API. The address of the API is read from the `API_URL`
-environment variable (`http://localhost:8000` by default).
 
 ```bash
 make run-api            # in one terminal
@@ -119,63 +164,53 @@ make run-gui            # in another terminal: http://localhost:7860
 ### Docker
 
 ```bash
-make docker-build       # builds the image (mlops-lab2) for linux/amd64
+make docker-build       # builds the image (mlops-lab3) for linux/amd64
 make docker-run         # runs it at http://localhost:8000
 ```
 
-The Dockerfile has two stages. The **builder** stage installs only the runtime
-dependencies of `uv.lock` in a virtual environment. The **runtime** stage starts
-from a clean `python:3.13-slim`, copies that environment and the `api`, `mylib` and
-`templates` folders, runs as a non-root user, listens on the `PORT` variable
-(8000 by default) and has a `HEALTHCHECK` that calls `/health`.
+The image includes `api`, `mylib`, `templates` and `model` (not `training`), and the
+build fails if `model/model.onnx` or `model/class_labels.json` are missing.
 
 ## Development
-
-The `Makefile` defines the commands used both locally and in the CI/CD pipeline:
 
 | Command             | What it does                                                      |
 | ------------------- | ----------------------------------------------------------------- |
 | `make install`      | Installs uv (if needed) and the dependencies (`uv sync --locked`) |
 | `make format`       | Formats the code with `black`                                     |
 | `make format-check` | Checks the format without modifying the code (used in the CI)     |
-| `make lint`         | Lints the code with `pylint`                                      |
+| `make lint`         | Lints the code with `pylint` (`.pylintrc`)                        |
 | `make test`         | Runs the tests with `pytest` (fails if the coverage is below 90%) |
 | `make run-api`      | Runs the API locally with automatic reload                        |
 | `make run-gui`      | Runs the Gradio GUI locally against the local API                 |
 | `make docker-build` | Builds the Docker image                                           |
-| `make docker-run`   | Runs the Docker image                                             |
-| `make refactor`     | `format` + `lint`                                                 |
 | `make all`          | `install` + `format-check` + `lint` + `test` (what the CI does)   |
 
-Gradio and `requests` are development dependencies (they are only needed to test
-the GUI); the Docker image of the API does not include them. Gradio 5 does not
-support Pillow 12 or newer, which is why `pillow` is limited to `<12` in
-`pyproject.toml`. If you modify `pyproject.toml`, run `uv lock` and commit the
-updated `uv.lock`.
+### Tests
+
+- `test_classifier.py`: the exported files exist (`model.onnx`, `class_labels.json`,
+  `model_metadata.json`) and are consistent; the real model returns a valid class; the
+  preprocessing (RGB, 224x224, values in [0, 1], channels first, **no normalization**,
+  since it is inside the model), the labels, the threads and the errors, tested with a
+  fake ONNX Runtime session (so they do not depend on the weights).
+- `test_api.py`: endpoints with `TestClient` used as a context manager (so the lifespan
+  runs); `/health` shows the version of the model; the model is loaded only once.
+- `test_logic.py`, `test_cli.py`, `test_gui.py`: as in Labs 1 and 2 (the API is mocked
+  in the GUI tests).
 
 ## CI/CD pipeline
 
-The workflow in `.github/workflows/CI.yml` runs on every push and pull request to
-`main`. Each job runs only if the previous one succeeds:
+The workflow in `.github/workflows/CI.yml` is the one of Lab 2 (only the image name
+changes), because the model is a committed file of the repository:
 
-1. **build**: installs the dependencies, checks the format, lints and tests the code.
-2. **docker**: builds the image (reusing the cache of previous runs), runs a smoke
-   test (starts the container and checks that `/health` answers) and, only on
-   pushes to `main`, logs in to Docker Hub and pushes the image with two tags:
-   `latest` and the commit SHA.
-3. **deploy-backend**: only on pushes to `main`, calls the deploy hook of the API
-   service in Render, which pulls the new `latest` image.
-4. **deploy-gui**: only on pushes to `main`, calls the deploy hook of the GUI
-   service in Render, which builds the `gui` folder of the commit.
+1. **build**: installs the dependencies (without the `train` group), checks the format,
+   lints and tests the code (with the real ONNX model of `model/`).
+2. **docker**: builds the image, starts the container and checks that `/health` answers
+   (the model is loaded when the API starts, so this also checks the ONNX file) and,
+   only on pushes to `main`, pushes the image to Docker Hub.
+3. **deploy-backend**: calls the deploy hook of the API service in Render.
+4. **deploy-gui**: calls the deploy hook of the GUI service in Render.
 
-Pull requests are checked (jobs 1 and 2) but never published or deployed.
-
-GitHub Actions secrets used by the pipeline (Settings, Secrets and variables,
-Actions):
-
-| Secret                       | Content                                         |
-| ---------------------------- | ----------------------------------------------- |
-| `DOCKERHUB_USERNAME`         | Docker Hub username                             |
-| `DOCKERHUB_TOKEN`            | Docker Hub access token (Read & Write)          |
-| `RENDER_DEPLOY_HOOK_URL`     | Deploy hook of the API service in Render        |
-| `RENDER_GUI_DEPLOY_HOOK_URL` | Deploy hook of the GUI service in Render        |
+GitHub Actions secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`,
+`RENDER_DEPLOY_HOOK_URL` and `RENDER_GUI_DEPLOY_HOOK_URL`. The GUI service of Render
+needs the environment variable `API_URL` with the URL of the **API** service of this
+lab (not its own URL).
